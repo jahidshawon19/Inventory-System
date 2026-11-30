@@ -32,3 +32,26 @@ class ReturnForm(forms.ModelForm):
         widgets = {
             'return_quantity': forms.NumberInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter return quantity', 'min': '1'}),
         }
+
+
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth import get_user_model
+
+
+class CreateInventoryUserForm(UserCreationForm):
+    email = forms.EmailField(
+        required=False,
+        widget=forms.EmailInput(attrs={"class": TAILWIND_INPUT, "placeholder": "name@example.com"}),
+    )
+
+    class Meta(UserCreationForm.Meta):
+        model = get_user_model()
+        fields = ("username", "email")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field_name, field in self.fields.items():
+            field.widget.attrs.update({"class": TAILWIND_INPUT})
+        self.fields["username"].widget.attrs["placeholder"] = "Choose a username"
+        self.fields["password1"].widget.attrs["placeholder"] = "Create a password"
+        self.fields["password2"].widget.attrs["placeholder"] = "Confirm the password"
