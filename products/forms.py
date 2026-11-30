@@ -1,33 +1,35 @@
-
-
 from django import forms
 from .models import Product, Issue, Return
+
+TAILWIND_INPUT = (
+    "block w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 "
+    "text-sm text-slate-800 outline-none transition placeholder:text-slate-400 "
+    "focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+)
 
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
         fields = ['name', 'unit_price', 'quantity']
         widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control'}),
-            'unit_price': forms.NumberInput(attrs={'class': 'form-control'}),
-            'quantity': forms.NumberInput(attrs={'class': 'form-control'}),
+            'name': forms.TextInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter product name'}),
+            'unit_price': forms.NumberInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter unit price', 'min': '0', 'step': '0.01'}),
+            'quantity': forms.NumberInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter available quantity', 'min': '0'}),
         }
-
-
 
 class IssueForm(forms.ModelForm):
     class Meta:
         model = Issue
         fields = ['issued_quantity']
         widgets = {
-            'issued_quantity': forms.NumberInput(attrs={'class': 'form-control'})
+            'issued_quantity': forms.NumberInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter issue quantity', 'min': '1'}),
         }
-
 
 class ReturnForm(forms.ModelForm):
     class Meta:
         model = Return
         fields = ['return_quantity']
         widgets = {
-            'return_quantity': forms.NumberInput(attrs={'class': 'form-control'})
+            'return_quantity': forms.NumberInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter return quantity', 'min': '1'}),
         }
+}
