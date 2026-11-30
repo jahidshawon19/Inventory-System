@@ -39,6 +39,10 @@
             header .header-inner { padding-left: 1rem !important; padding-right: 1rem !important; }
             h1 { font-size: clamp(1.5rem, 6vw, 2rem) !important; line-height: 1.2 !important; overflow-wrap: anywhere; }
             h2 { overflow-wrap: anywhere; }
+            .header-inner > div:first-child { min-width: 0; flex: 1 1 auto; }
+            .header-inner > div:first-child > div { min-width: 0; }
+            .header-inner > div:first-child > div p:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .header-inner > div:nth-child(2) { flex: 0 0 auto; gap: .4rem; }
             .mobile-nav-panel { display: none; }
             .mobile-nav-panel.is-open { display: grid; }
             .mobile-nav-toggle { display: inline-flex; }
@@ -65,6 +69,13 @@
             form button[type=submit], form a { min-height: 44px; }
         }
         @media (max-width: 420px) {
+            .header-inner { gap: .4rem !important; }
+            .header-inner > div:first-child { gap: .45rem !important; }
+            .header-inner > div:first-child > span { width: 2rem !important; height: 2rem !important; flex: 0 0 2rem; }
+            .header-inner > div:first-child > div p:first-child { max-width: 8.5rem; font-size: .78rem; }
+            .header-inner > div:first-child > div p:last-child { display: none; }
+            .header-inner > div:nth-child(2) > span { display: none; }
+            .header-inner > div:nth-child(2) form button { padding: .45rem .55rem; font-size: .68rem; }
             .page-scroll { padding-left: .75rem !important; padding-right: .75rem !important; }
             .mobile-table tbody { padding: .5rem; }
             .mobile-table tbody tr { padding: .6rem; }
