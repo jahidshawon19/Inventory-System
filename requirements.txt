@@ -2,12 +2,10 @@ asgiref==3.9.1
 attrs==25.3.0
 certifi==2025.4.26
 cffi==1.17.1
-crispy-bootstrap5==2025.6
 distlib==0.4.0
 dj-database-url==3.1.2
 Django==5.2.4
 django-cors-headers==4.9.0
-django-crispy-forms==2.4
 django-widget-tweaks==1.5.0
 djangorestframework==3.16.1
 filelock==3.18.0
