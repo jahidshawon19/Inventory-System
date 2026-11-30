@@ -7,7 +7,6 @@ from django.db.models import Sum
 from datetime import datetime
 import csv
 from django.http import HttpResponse
-from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.contrib import messages
 from .permissions import admin_required, operator_or_admin_required
