@@ -131,3 +131,29 @@ class InventoryRolePermissionTests(TestCase):
         self.client.force_login(self.operator)
         self.assertEqual(self.client.get(reverse("export_daily_sales_csv")).status_code, 403)
         self.assertEqual(self.client.get(reverse("export_monthly_sales_csv")).status_code, 403)
+
+
+class MobileResponsiveLayoutTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_superuser(
+            username="mobile-admin", email="mobile@example.com", password="mobile-password-123"
+        )
+        self.client.force_login(self.admin)
+
+    def test_shared_layout_has_mobile_navigation_and_responsive_table_support(self):
+        response = self.client.get(reverse("product_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="viewport"')
+        self.assertContains(response, 'id="mobileNavigation"')
+        self.assertContains(response, "toggleMobileNavigation")
+        self.assertContains(response, "mobile-table")
+        self.assertContains(response, "data-label")
+
+    def test_mobile_navigation_contains_all_admin_destinations(self):
+        response = self.client.get(reverse("product_list"))
+        for destination in [
+            "Products", "Stock alerts", "Add product", "Issue history",
+            "Create user", "Daily issue report", "Daily sales", "Monthly sales",
+        ]:
+            with self.subTest(destination=destination):
+                self.assertContains(response, destination)
