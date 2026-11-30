@@ -21,6 +21,8 @@ urlpatterns = [
     path('sales/monthly/', views.monthly_sales_report, name='monthly_sales_report'),
 
     #authentication
+    path('users/create/', views.create_inventory_user, name='create_inventory_user'),
+
     path('login/', LoginView.as_view(template_name='products/login.html'), name='login'),
     path('logout/', LogoutView.as_view(next_page='login'), name='logout'),
 
