@@ -104,7 +104,8 @@ class InventoryRolePermissionTests(TestCase):
     def test_operator_cannot_access_admin_features(self):
         self.client.force_login(self.operator)
         restricted_pages = [
-            reverse("product_create"), reverse("issue_history"),
+            reverse("product_create"), reverse("product_update", args=[self.product.pk]),
+            reverse("product_delete", args=[self.product.pk]), reverse("issue_history"),
             reverse("return_product", args=[self.product.pk]),
             reverse("daily_issue_report"), reverse("daily_sales_report"),
             reverse("monthly_sales_report"), reverse("create_inventory_user"),
