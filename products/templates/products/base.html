@@ -1,152 +1,94 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>{% block title %}Inventory System{% endblock %}</title>
-
-<!-- Bootstrap CSS -->
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
-<!-- Bootstrap Icons -->
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
-
-<style>
-
-
-html, body {
-    height: 100%;
-}
-
-body {
-    display: flex;
-    flex-direction: column;
-      overflow-x: hidden;
-}
-
-.main-content {
-    flex: 1;
-}
-
-/* Sidebar */
-.sidebar {
-    height: 100vh;
-    background: #212529;
-    color: white;
-    padding-top: 20px;
-    position: fixed;
-    width: 230px;
-}
-
-.sidebar a {
-    color: #adb5bd;
-    text-decoration: none;
-    padding: 12px 20px;
-    display: block;
-}
-
-.sidebar a:hover,
-.sidebar a.active {
-    background: #343a40;
-    color: white;
-}
-
-/* Main content shift */
-.main-content {
-    margin-left: 230px;
-    padding: 20px;
-}
-</style>
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101a35">
+    <title>{% block title %}Arfaana Inventory{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { brand: { 50: '#eff4ff', 100: '#dbe7ff', 500: '#4776f5', 600: '#315ee0', 700: '#244bc2', 900: '#101a35' } },
+                    boxShadow: { soft: '0 12px 35px rgba(22, 34, 64, .07)' }
+                }
+            }
+        };
+    </script>
+    <style>
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        .nav-link { display:flex; align-items:center; gap:.75rem; padding:.7rem .85rem; border-radius:.75rem; color:#aab6d0; font-size:.875rem; font-weight:500; transition:all .18s ease; }
+        .nav-link:hover, .nav-link.active { background:rgba(255,255,255,.10); color:#fff; }
+        .nav-link .nav-icon { width:1.25rem; text-align:center; font-size:1rem; }
+        .page-scroll { min-width:0; }
+        input:not([type=checkbox]):not([type=hidden]), select, textarea { max-width:100%; }
+        @media (max-width: 767px) { .desktop-sidebar { display:none; } }
+    </style>
+    {% block extra_head %}{% endblock %}
 </head>
-<body>
-
-<!-- ✅ Top Navbar (Only User Info) -->
-<nav class="navbar navbar-dark bg-dark px-4 shadow-sm">
-    <span class="navbar-brand fw-bold">
-        <i class="bi bi-box-seam"></i> Arfaana Inventory
-    </span>
-
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
     {% if user.is_authenticated %}
-    <div class="d-flex align-items-center text-white">
-
-        <!-- User Icon -->
-        <i class="bi bi-person-circle fs-4 me-2"></i>
-
-        <!-- Username -->
-        <span class="me-3">{{ user.username }}</span>
-
-        <!-- Logout -->
-        <form method="post" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button class="btn btn-sm btn-danger">
-                <i class="bi bi-box-arrow-right"></i>
-            </button>
-        </form>
-
-    </div>
+    <aside class="desktop-sidebar fixed inset-y-0 left-0 z-30 flex w-64 flex-col bg-brand-900 px-5 py-6 text-white">
+        <a href="{% url 'product_list' %}" class="mb-9 flex items-center gap-3 px-2">
+            <span class="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-xl">▦</span>
+            <span><span class="block text-base font-bold tracking-wide">Arfaana</span><span class="text-xs text-slate-400">Inventory workspace</span></span>
+        </a>
+        <p class="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-slate-500">Workspace</p>
+        <nav class="space-y-1">
+            <a href="{% url 'product_list' %}" class="nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}"><span class="nav-icon">▤</span> Products</a>
+            <a href="{% url 'product_create' %}" class="nav-link {% if request.resolver_match.url_name == 'product_create' %}active{% endif %}"><span class="nav-icon">＋</span> Add product</a>
+            <a href="{% url 'issue_history' %}" class="nav-link {% if request.resolver_match.url_name == 'issue_history' %}active{% endif %}"><span class="nav-icon">↗</span> Issue history</a>
+            <a href="{% url 'stock_alerts' %}" class="nav-link {% if request.resolver_match.url_name == 'stock_alerts' %}active{% endif %}"><span class="nav-icon">⚠</span> Stock alerts</a>
+        </nav>
+        <p class="mb-3 mt-8 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-slate-500">Reports</p>
+        <nav class="space-y-1">
+            <a href="{% url 'daily_issue_report' %}" class="nav-link"><span class="nav-icon">▦</span> Daily issue</a>
+            <a href="{% url 'daily_sales_report' %}" class="nav-link"><span class="nav-icon">৳</span> Daily sales</a>
+            <a href="{% url 'monthly_sales_report' %}" class="nav-link"><span class="nav-icon">▣</span> Monthly sales</a>
+        </nav>
+        <div class="mt-auto rounded-2xl border border-white/10 bg-white/5 p-4">
+            <p class="text-xs font-semibold text-white">Inventory overview</p>
+            <p class="mt-1 text-xs leading-5 text-slate-400">Keep stock, issues and sales organized in one place.</p>
+        </div>
+    </aside>
     {% endif %}
-</nav>
 
+    <div class="{% if user.is_authenticated %}md:pl-64{% endif %} flex min-h-screen flex-col">
+        <header class="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur">
+            <div class="mx-auto flex max-w-[1600px] items-center justify-between px-5 py-4 sm:px-8">
+                <div class="flex items-center gap-3">
+                    <span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-lg text-brand-600">▦</span>
+                    <div><p class="text-sm font-bold text-slate-900">Arfaana Inventory</p><p class="text-xs text-slate-500">Management system</p></div>
+                </div>
+                {% if user.is_authenticated %}
+                <div class="flex items-center gap-3">
+                    <div class="hidden text-right sm:block"><p class="text-sm font-semibold text-slate-800">{{ user.username }}</p><p class="text-xs text-slate-500">Signed in</p></div>
+                    <span class="grid h-9 w-9 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">{{ user.username|first|upper }}</span>
+                    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600" type="submit">Sign out ↗</button></form>
+                </div>
+                {% endif %}
+            </div>
+            {% if user.is_authenticated %}
+            <nav class="flex gap-2 overflow-x-auto border-t border-slate-100 px-5 py-2 md:hidden">
+                <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'product_list' %}">Products</a>
+                <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'product_create' %}">Add product</a>
+                <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'issue_history' %}">Issue history</a>
+                <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'stock_alerts' %}">Stock alerts</a>
+                <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'daily_sales_report' %}">Daily sales</a>
+                <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'monthly_sales_report' %}">Monthly sales</a>
+            </nav>
+            {% endif %}
+        </header>
 
-{% if user.is_authenticated %}
-<!-- ✅ Sidebar -->
-<div class="sidebar">
+        <main class="page-scroll mx-auto w-full max-w-[1600px] flex-1 px-5 py-7 sm:px-8 sm:py-9">
+            {% block content %}{% endblock %}
+        </main>
 
-    <h5 class="text-center mb-4">Menu</h5>
-
-    <a href="{% url 'product_list' %}" class="{% if request.resolver_match.url_name == 'product_list' %}active{% endif %}">
-        <i class="bi bi-list-ul"></i> Products
-    </a>
-
-    <a href="{% url 'product_create' %}">
-        <i class="bi bi-plus-square"></i> Add Product
-    </a>
-
-    <a href="{% url 'issue_history' %}">
-        <i class="bi bi-arrow-down-circle"></i> Issue History
-    </a>
-
-    <a href="{% url 'stock_alerts' %}">
-        <i class="bi bi-exclamation-triangle"></i> Stock Alerts
-    </a>
-
-    <hr class="text-secondary">
-
-    <h6 class="text-center">Reports</h6>
-
-    <a href="{% url 'daily_issue_report' %}">
-        <i class="bi bi-calendar-day"></i> Daily Issue
-    </a>
-
-    <a href="{% url 'daily_sales_report' %}">
-        <i class="bi bi-cash-stack"></i> Daily Sales
-    </a>
-
-    <a href="{% url 'monthly_sales_report' %}">
-        <i class="bi bi-calendar3"></i> Monthly Sales
-    </a>
-
-</div>
-{% endif %}
-
-
-<!-- ✅ Main Content -->
-<div class="main-content">
-    {% block content %}{% endblock %}
-</div>
-
-<!-- Footer -->
-<footer class="footer mt-auto py-3 bg-light text-dark">
-    <div class="container text-center">
-        <span>
-           
-            Developed by <strong class="text-warning">Jahid Shawon</strong>
-        </span>
+        <footer class="border-t border-slate-200 bg-white px-5 py-5 text-center text-xs text-slate-400 md:ml-0">
+            Developed by <span class="font-semibold text-slate-600">Jahid Shawon</span>
+        </footer>
     </div>
-</footer>
-
-<!-- Bootstrap JS -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
+    {% block extra_js %}{% endblock %}
 </body>
 </html>
