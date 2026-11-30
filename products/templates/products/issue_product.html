@@ -1,34 +1,17 @@
 {% extends 'products/base.html' %}
-{% block title %}Issue Product{% endblock %}
-
+{% block title %}Issue product | Arfaana Inventory{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card shadow">
-            <div class="card-header bg-warning">
-                <h5 class="mb-0">Issue Product</h5>
-            </div>
-            <div class="card-body">
-
-                <p><strong>Product:</strong> {{ product.name }}</p>
-                <p><strong>Available Quantity:</strong> {{ product.quantity }}</p>
-
-                {% if error %}
-                    <div class="alert alert-danger">{{ error }}</div>
-                {% endif %}
-
-                <form method="post">
-                    {% csrf_token %}
-                    <div class="mb-3">
-                        <label class="form-label">Issue Quantity</label>
-                        {{ form.issued_quantity }}
-                    </div>
-
-                    <button type="submit" class="btn btn-warning">Issue</button>
-                    <a href="{% url 'product_list' %}" class="btn btn-secondary">Cancel</a>
-                </form>
-
-            </div>
+<div class="mx-auto max-w-xl">
+    <a href="{% url 'product_list' %}" class="text-sm font-semibold text-brand-600 hover:text-brand-700">← Back to products</a>
+    <div class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+        <div class="bg-gradient-to-r from-amber-500 to-orange-500 px-7 py-7 text-white"><p class="text-xs font-bold uppercase tracking-widest text-amber-50">Stock movement</p><h1 class="mt-2 text-2xl font-extrabold">Issue product</h1><p class="mt-1 text-sm text-amber-50">Record inventory leaving your stock.</p></div>
+        <div class="p-7">
+            <div class="mb-6 rounded-xl bg-slate-50 p-4"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Selected product</p><p class="mt-1 text-lg font-bold text-slate-900">{{ product.name }}</p><p class="mt-1 text-sm text-slate-500">Available quantity: <strong class="text-slate-800">{{ product.quantity }}</strong></p></div>
+            {% if error %}<div role="alert" class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error }}</div>{% endif %}
+            <form method="post" class="space-y-5">{% csrf_token %}
+                <div><label for="{{ form.issued_quantity.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">Issue quantity</label>{{ form.issued_quantity }}{% for error in form.issued_quantity.errors %}<p class="mt-1 text-xs text-rose-600">{{ error }}</p>{% endfor %}</div>
+                <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><a href="{% url 'product_list' %}" class="rounded-xl border border-slate-200 px-5 py-3 text-center text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</a><button type="submit" class="rounded-xl bg-amber-500 px-6 py-3 text-sm font-semibold text-white hover:bg-amber-600">Confirm issue</button></div>
+            </form>
         </div>
     </div>
 </div>
