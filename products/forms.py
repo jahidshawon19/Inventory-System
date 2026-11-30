@@ -32,4 +32,3 @@ class ReturnForm(forms.ModelForm):
         widgets = {
             'return_quantity': forms.NumberInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter return quantity', 'min': '1'}),
         }
-}
