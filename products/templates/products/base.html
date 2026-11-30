@@ -37,10 +37,16 @@
         <p class="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-slate-500">Workspace</p>
         <nav class="space-y-1">
             <a href="{% url 'product_list' %}" class="nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}"><span class="nav-icon">▤</span> Products</a>
+            {% if user.is_staff or user.is_superuser %}
             <a href="{% url 'product_create' %}" class="nav-link {% if request.resolver_match.url_name == 'product_create' %}active{% endif %}"><span class="nav-icon">＋</span> Add product</a>
             <a href="{% url 'issue_history' %}" class="nav-link {% if request.resolver_match.url_name == 'issue_history' %}active{% endif %}"><span class="nav-icon">↗</span> Issue history</a>
+            {% endif %}
             <a href="{% url 'stock_alerts' %}" class="nav-link {% if request.resolver_match.url_name == 'stock_alerts' %}active{% endif %}"><span class="nav-icon">⚠</span> Stock alerts</a>
         </nav>
+        {% if user.is_staff or user.is_superuser %}
+        <p class="mb-3 mt-8 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-slate-500">Administration</p>
+        <nav class="space-y-1"><a href="{% url 'create_inventory_user' %}" class="nav-link {% if request.resolver_match.url_name == 'create_inventory_user' %}active{% endif %}"><span class="nav-icon">♙</span> Create user</a></nav>
+        {% endif %}
         <p class="mb-3 mt-8 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-slate-500">Reports</p>
         <nav class="space-y-1">
             <a href="{% url 'daily_issue_report' %}" class="nav-link"><span class="nav-icon">▦</span> Daily issue</a>
@@ -72,11 +78,11 @@
             {% if user.is_authenticated %}
             <nav class="flex gap-2 overflow-x-auto border-t border-slate-100 px-5 py-2 md:hidden">
                 <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'product_list' %}">Products</a>
-                <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'product_create' %}">Add product</a>
-                <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'issue_history' %}">Issue history</a>
+                {% if user.is_staff or user.is_superuser %}<a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'product_create' %}">Add product</a>
+                <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'issue_history' %}">Issue history</a>{% endif %}
                 <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'stock_alerts' %}">Stock alerts</a>
-                <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'daily_sales_report' %}">Daily sales</a>
-                <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'monthly_sales_report' %}">Monthly sales</a>
+                {% if user.is_staff or user.is_superuser %}<a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'daily_sales_report' %}">Daily sales</a>
+                <a class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100" href="{% url 'monthly_sales_report' %}">Monthly sales</a>{% endif %}
             </nav>
             {% endif %}
         </header>
