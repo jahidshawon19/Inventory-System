@@ -1,38 +1,17 @@
 {% extends 'products/base.html' %}
-
-{% block title %}Product Form{% endblock %}
-
+{% block title %}Product form | Arfaana Inventory{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card shadow mt-5">
-            <div class="card-header bg-primary text-white">
-                <h5 class="mb-0">Product Add Form</h5>
-            </div>
-            <div class="card-body">
-                <form method="post">
-                    {% csrf_token %}
-
-                    <div class="mb-3">
-                        <label class="form-label">Name</label>
-                        {{ form.name }}
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Unit Price</label>
-                        {{ form.unit_price }}
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Quantity</label>
-                        {{ form.quantity }}
-                    </div>
-
-                    <button type="submit" class="btn btn-success">Save</button>
-                    <a href="{% url 'product_list' %}" class="btn btn-secondary">Cancel</a>
-                </form>
-            </div>
-        </div>
+<div class="mx-auto max-w-2xl">
+    <a href="{% url 'product_list' %}" class="text-sm font-semibold text-brand-600 hover:text-brand-700">← Back to products</a>
+    <div class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+        <div class="bg-gradient-to-r from-brand-900 to-slate-800 px-7 py-7 text-white"><p class="text-xs font-bold uppercase tracking-[.18em] text-blue-200">Inventory catalog</p><h1 class="mt-2 text-2xl font-extrabold">Product details</h1><p class="mt-1 text-sm text-slate-300">Enter the product information below.</p></div>
+        <form method="post" class="space-y-5 p-7">{% csrf_token %}
+            {% for field in form %}
+            <div><label for="{{ field.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">{{ field.label }}</label>{{ field }}{% if field.help_text %}<p class="mt-1 text-xs text-slate-400">{{ field.help_text }}</p>{% endif %}{% for error in field.errors %}<p class="mt-1 text-xs text-rose-600">{{ error }}</p>{% endfor %}</div>
+            {% endfor %}
+            {% if form.non_field_errors %}<div class="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end"><a href="{% url 'product_list' %}" class="rounded-xl border border-slate-200 px-5 py-3 text-center text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</a><button type="submit" class="rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-600/20 hover:bg-brand-700">Save product</button></div>
+        </form>
     </div>
 </div>
 {% endblock %}
