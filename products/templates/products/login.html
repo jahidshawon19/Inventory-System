@@ -1,57 +1,468 @@
 {% extends 'products/base.html' %}
 
+{% block title %}Sign in | Arfaana Inventory{% endblock %}
+
 {% block content %}
+<style>
+    /* Keep the login screen independent from the authenticated dashboard layout. */
+    body:has(.login-shell) {
+        min-height: 100vh;
+        background: #f4f7fb;
+    }
 
-<!-- Full Page Background -->
-<div class="d-flex justify-content-center align-items-center">
+    body:has(.login-shell) .navbar,
+    body:has(.login-shell) footer {
+        display: none !important;
+    }
 
-    <div class="card shadow-lg border-0 mt-5"
-         style="width: 380px; border-radius:15px; margin-right: 17%;">
+    body:has(.login-shell) .main-content {
+        flex: 1;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        display: flex;
+    }
 
-        <div class="card-body p-4">
+    .login-shell {
+        min-height: 100vh;
+        width: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1.08fr) minmax(380px, .92fr);
+        background: #fff;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
 
-            <!-- Logo / Title -->
-            <div class="text-center mb-4">
-                <h3 class="fw-bold">Arfaana Inventory</h3>
-                <p class="text-muted">Login to your account</p>
+    .login-showcase {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: clamp(32px, 5vw, 72px);
+        color: #fff;
+        background: radial-gradient(circle at 12% 88%, rgba(65, 130, 255, .32), transparent 34%),
+                    linear-gradient(145deg, #101d3a 0%, #142b55 54%, #1c4b83 100%);
+    }
+
+    .login-showcase::before,
+    .login-showcase::after {
+        content: "";
+        position: absolute;
+        border: 1px solid rgba(255,255,255,.11);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .login-showcase::before {
+        width: 470px;
+        height: 470px;
+        right: -180px;
+        top: -150px;
+    }
+
+    .login-showcase::after {
+        width: 340px;
+        height: 340px;
+        right: -115px;
+        top: -85px;
+    }
+
+    .brand-lockup,
+    .showcase-copy,
+    .showcase-footer {
+        position: relative;
+        z-index: 1;
+    }
+
+    .brand-mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 46px;
+        height: 46px;
+        margin-right: 12px;
+        border: 1px solid rgba(255,255,255,.24);
+        border-radius: 14px;
+        background: rgba(255,255,255,.12);
+        font-size: 22px;
+    }
+
+    .showcase-copy {
+        max-width: 570px;
+        padding: 55px 0;
+    }
+
+    .showcase-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 13px;
+        border: 1px solid rgba(255,255,255,.2);
+        border-radius: 99px;
+        background: rgba(255,255,255,.08);
+        color: #dbeafe;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    .showcase-copy h1 {
+        max-width: 540px;
+        margin: 24px 0 18px;
+        font-size: clamp(38px, 4.5vw, 62px);
+        font-weight: 750;
+        line-height: 1.08;
+        letter-spacing: -.045em;
+    }
+
+    .showcase-copy h1 span {
+        color: #8fc2ff;
+    }
+
+    .showcase-copy p {
+        max-width: 455px;
+        color: #c3d2e8;
+        font-size: 16px;
+        line-height: 1.8;
+    }
+
+    .inventory-art {
+        position: relative;
+        width: min(100%, 430px);
+        margin-top: 42px;
+        padding: 20px;
+        border: 1px solid rgba(255,255,255,.2);
+        border-radius: 22px;
+        background: rgba(255,255,255,.09);
+        box-shadow: 0 25px 70px rgba(0,0,0,.18);
+        backdrop-filter: blur(12px);
+    }
+
+    .art-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+        color: #e5efff;
+        font-size: 12px;
+    }
+
+    .art-dots { display: flex; gap: 5px; }
+    .art-dots i {
+        width: 6px; height: 6px; border-radius: 50%;
+        background: rgba(255,255,255,.55);
+    }
+
+    .art-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .art-stat {
+        padding: 15px;
+        border: 1px solid rgba(255,255,255,.12);
+        border-radius: 14px;
+        background: rgba(9,22,48,.26);
+    }
+
+    .art-stat small { display: block; color: #b9cbe5; font-size: 11px; }
+    .art-stat strong { display: block; margin-top: 7px; color: #fff; font-size: 23px; }
+    .art-stat span { color: #8fe0c0; font-size: 11px; }
+
+    .showcase-footer {
+        color: #aebfd8;
+        font-size: 12px;
+    }
+
+    .login-panel {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(28px, 6vw, 88px);
+        background: #fff;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 420px;
+    }
+
+    .mobile-brand { display: none; }
+
+    .login-kicker {
+        margin-bottom: 12px;
+        color: #2563eb;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+    }
+
+    .login-card h2 {
+        margin: 0 0 10px;
+        color: #14213d;
+        font-size: clamp(29px, 3vw, 36px);
+        font-weight: 750;
+        letter-spacing: -.04em;
+    }
+
+    .login-intro {
+        margin-bottom: 32px;
+        color: #718096;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .login-label {
+        display: block;
+        margin-bottom: 9px;
+        color: #26344d;
+        font-size: 13px;
+        font-weight: 650;
+    }
+
+    .login-input-wrap { position: relative; }
+    .login-input-wrap > i {
+        position: absolute;
+        top: 50%;
+        left: 16px;
+        transform: translateY(-50%);
+        color: #91a0b5;
+        font-size: 17px;
+        pointer-events: none;
+    }
+
+    .login-input {
+        width: 100%;
+        height: 54px;
+        padding: 0 48px;
+        border: 1px solid #dce3ed;
+        border-radius: 12px;
+        outline: none;
+        background: #fbfcfe;
+        color: #17243b;
+        font-size: 14px;
+        transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+
+    .login-input:focus {
+        border-color: #4b83ed;
+        background: #fff;
+        box-shadow: 0 0 0 4px rgba(59,130,246,.12);
+    }
+
+    .login-input::placeholder { color: #a7b1c0; }
+
+    .password-toggle {
+        position: absolute;
+        top: 50%;
+        right: 14px;
+        transform: translateY(-50%);
+        border: 0;
+        background: transparent;
+        color: #8190a5;
+        cursor: pointer;
+        font-size: 17px;
+    }
+
+    .login-submit {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        height: 54px;
+        margin-top: 26px;
+        border: 0;
+        border-radius: 12px;
+        background: linear-gradient(110deg, #2563eb, #3979ef);
+        box-shadow: 0 10px 22px rgba(37,99,235,.2);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        transition: transform .2s, box-shadow .2s, filter .2s;
+    }
+
+    .login-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 26px rgba(37,99,235,.28);
+        filter: brightness(1.04);
+    }
+
+    .login-submit:focus-visible,
+    .password-toggle:focus-visible {
+        outline: 3px solid rgba(37,99,235,.3);
+        outline-offset: 3px;
+    }
+
+    .login-error {
+        margin-bottom: 22px;
+        padding: 12px 14px;
+        border: 1px solid #fecaca;
+        border-radius: 11px;
+        background: #fff1f2;
+        color: #b42318;
+        font-size: 13px;
+    }
+
+    .login-note {
+        margin-top: 26px;
+        color: #9aa5b5;
+        font-size: 12px;
+        text-align: center;
+    }
+
+    @media (max-width: 850px) {
+        .login-shell { grid-template-columns: 1fr; }
+        .login-showcase { display: none; }
+        .login-panel { min-height: 100vh; padding: 32px 24px; }
+        .mobile-brand {
+            display: flex;
+            align-items: center;
+            margin-bottom: 42px;
+            color: #17243b;
+            font-size: 17px;
+            font-weight: 750;
+        }
+        .mobile-brand .brand-mark {
+            border: 0;
+            background: #eaf1ff;
+            color: #2563eb;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .login-input, .login-submit { transition: none; }
+        .login-submit:hover { transform: none; }
+    }
+</style>
+
+<div class="login-shell">
+    <section class="login-showcase" aria-label="Arfaana Inventory introduction">
+        <div class="brand-lockup d-flex align-items-center">
+            <span class="brand-mark"><i class="bi bi-box-seam"></i></span>
+            <span class="fw-bold fs-5">Arfaana Inventory</span>
+        </div>
+
+        <div class="showcase-copy">
+            <span class="showcase-eyebrow"><i class="bi bi-stars"></i> Inventory, made simple</span>
+            <h1>Stay in control of <span>every item.</span></h1>
+            <p>Keep your products, stock movements, and sales organized in one clear workspace. Sign in to pick up where you left off.</p>
+
+            <div class="inventory-art" aria-hidden="true">
+                <div class="art-top">
+                    <span><i class="bi bi-grid-1x2-fill me-2"></i>Inventory overview</span>
+                    <span class="art-dots"><i></i><i></i><i></i></span>
+                </div>
+                <div class="art-stats">
+                    <div class="art-stat">
+                        <small><i class="bi bi-box-seam me-1"></i> Products</small>
+                        <strong><i class="bi bi-bar-chart-line"></i></strong>
+                        <span>Organized in one place</span>
+                    </div>
+                    <div class="art-stat">
+                        <small><i class="bi bi-arrow-left-right me-1"></i> Stock movement</small>
+                        <strong><i class="bi bi-arrow-down-up"></i></strong>
+                        <span>Track every movement</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="showcase-footer">© {% now "Y" %} Arfaana Inventory Management</div>
+    </section>
+
+    <main class="login-panel">
+        <div class="login-card">
+            <div class="mobile-brand">
+                <span class="brand-mark"><i class="bi bi-box-seam"></i></span>
+                Arfaana Inventory
             </div>
 
-            <!-- Error -->
+            <div class="login-kicker">Welcome back</div>
+            <h2>Sign in to your account</h2>
+            <p class="login-intro">Enter your credentials below to access your inventory dashboard.</p>
+
             {% if form.errors %}
-            <div class="alert alert-danger text-center">
-                Invalid username or password
-            </div>
+                <div class="login-error" role="alert">
+                    <i class="bi bi-exclamation-circle-fill me-2"></i>
+                    The username or password you entered is incorrect. Please try again.
+                </div>
             {% endif %}
 
-            <!-- Form -->
-            <form method="post">
+            <form method="post" action="{% url 'login' %}">
                 {% csrf_token %}
+                {% if next %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
 
-                <div class="mb-3">
-                    <label class="form-label">Username</label>
-                    <input type="text"
-                           name="username"
-                           required
-                           autofocus
-                           class="form-control form-control-lg">
+                <div class="mb-4">
+                    <label class="login-label" for="id_username">Username</label>
+                    <div class="login-input-wrap">
+                        <i class="bi bi-person"></i>
+                        <input
+                            type="text"
+                            name="username"
+                            id="id_username"
+                            class="login-input"
+                            placeholder="Enter your username"
+                            autocomplete="username"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            required
+                            autofocus
+                        >
+                    </div>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label">Password</label>
-                    <input type="password"
-                           name="password"
-                           required
-                           class="form-control form-control-lg">
+                <div>
+                    <label class="login-label" for="id_password">Password</label>
+                    <div class="login-input-wrap">
+                        <i class="bi bi-lock"></i>
+                        <input
+                            type="password"
+                            name="password"
+                            id="id_password"
+                            class="login-input"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+                        <button class="password-toggle" type="button" id="togglePassword"
+                                aria-label="Show password" aria-pressed="false">
+                            <i class="bi bi-eye" id="passwordIcon"></i>
+                        </button>
+                    </div>
                 </div>
 
-                <button type="submit"
-                        class="btn btn-primary w-100 btn-lg mt-2">
-                    🔐 Login
+                <button type="submit" class="login-submit">
+                    Sign in <i class="bi bi-arrow-right"></i>
                 </button>
             </form>
 
+            <p class="login-note"><i class="bi bi-shield-lock me-1"></i> Secure access to your inventory workspace</p>
         </div>
-    </div>
+    </main>
 </div>
 
+<script>
+    (function () {
+        const toggle = document.getElementById("togglePassword");
+        const password = document.getElementById("id_password");
+        const icon = document.getElementById("passwordIcon");
+
+        if (!toggle || !password || !icon) return;
+
+        toggle.addEventListener("click", function () {
+            const isPassword = password.type === "password";
+            password.type = isPassword ? "text" : "password";
+            icon.classList.toggle("bi-eye", !isPassword);
+            icon.classList.toggle("bi-eye-slash", isPassword);
+            toggle.setAttribute("aria-label", isPassword ? "Hide password" : "Show password");
+            toggle.setAttribute("aria-pressed", String(isPassword));
+        });
+    })();
+</script>
 {% endblock %}
