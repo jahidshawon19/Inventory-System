@@ -11,6 +11,7 @@ class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
         fields = ['name', 'unit_price', 'cost_price', 'quantity']
+        labels = {'unit_price': 'Selling price (BDT)', 'cost_price': 'Purchase / cost price (BDT)'}
         widgets = {
             'name': forms.TextInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter product name'}),
             'unit_price': forms.NumberInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter selling price', 'min': '0', 'step': '0.01'}),
