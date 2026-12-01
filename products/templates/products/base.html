@@ -114,6 +114,8 @@
             <a href="{% url 'daily_issue_report' %}" class="nav-link"><span class="nav-icon">▦</span> Daily issue</a>
             <a href="{% url 'daily_sales_report' %}" class="nav-link"><span class="nav-icon">৳</span> Daily sales</a>
             <a href="{% url 'monthly_sales_report' %}" class="nav-link"><span class="nav-icon">▣</span> Monthly sales</a>
+            <a href="{% url 'profit_loss_report' %}" class="nav-link {% if request.resolver_match.url_name == 'profit_loss_report' %}active{% endif %}"><span class="nav-icon">৳</span> Profit &amp; Loss</a>
+            <a href="{% url 'expense_list' %}" class="nav-link {% if request.resolver_match.url_name == 'expense_list' %}active{% endif %}"><span class="nav-icon">＋</span> Expenses</a>
         </nav>
         {% endif %}
         <div class="mt-auto rounded-2xl border border-white/10 bg-white/5 p-4">
@@ -154,6 +156,8 @@
             <a href="{% url 'daily_issue_report' %}">Daily issue report</a>
             <a href="{% url 'daily_sales_report' %}">Daily sales</a>
             <a href="{% url 'monthly_sales_report' %}">Monthly sales</a>
+            <a href="{% url 'profit_loss_report' %}">Profit &amp; Loss</a>
+            <a href="{% url 'expense_list' %}">Expenses</a>
             {% endif %}
         </nav>
         {% endif %}
