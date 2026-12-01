@@ -1,5 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import Product, Issue,Return
+from .models import Product, Issue, Return, Expense
 from .forms import ProductForm, IssueForm, ReturnForm
 from django.utils.timezone import now
 from django.contrib.auth.decorators import login_required
@@ -10,7 +10,9 @@ from django.http import HttpResponse
 from django.contrib.auth.models import Group
 from django.contrib import messages
 from .permissions import admin_required, operator_or_admin_required
-from .forms import CreateInventoryUserForm
+from .forms import CreateInventoryUserForm, ExpenseForm
+from decimal import Decimal
+from datetime import date
 
 
 
@@ -100,6 +102,8 @@ def issue_product(request, id):
 
             issue = form.save(commit=False)
             issue.product = product
+            issue.unit_price_at_issue = product.unit_price
+            issue.unit_cost_at_issue = product.cost_price
             issue.save()
 
             return redirect('product_list')
@@ -132,6 +136,8 @@ def return_product(request, id):
 
         ret = form.save(commit=False)
         ret.product = product
+        ret.unit_price_at_return = product.unit_price
+        ret.unit_cost_at_return = product.cost_price
         ret.save()
 
         return redirect('product_list')
@@ -374,3 +380,124 @@ def create_inventory_user(request):
     else:
         form = CreateInventoryUserForm()
     return render(request, "products/create_inventory_user.html", {"form": form})
+
+
+@login_required
+@admin_required
+def expense_list_create(request):
+    if request.method == "POST":
+        form = ExpenseForm(request.POST)
+        if form.is_valid():
+            expense = form.save(commit=False)
+            expense.created_by = request.user
+            expense.save()
+            messages.success(request, "Expense recorded successfully.")
+            return redirect("expense_list")
+    else:
+        form = ExpenseForm()
+    expenses = Expense.objects.all()[:100]
+    total_expenses = sum((item.amount for item in expenses), Decimal("0.00"))
+    return render(request, "products/expense_list.html", {
+        "form": form, "expenses": expenses, "total_expenses": total_expenses,
+    })
+
+
+@login_required
+@admin_required
+def profit_loss_report(request):
+    today = now().date()
+    first_day = today.replace(day=1)
+    start_value = request.GET.get("start_date", first_day.isoformat())
+    end_value = request.GET.get("end_date", today.isoformat())
+    try:
+        start_date = date.fromisoformat(start_value)
+        end_date = date.fromisoformat(end_value)
+        if start_date > end_date:
+            raise ValueError
+    except (TypeError, ValueError):
+        start_date, end_date = first_day, today
+        messages.error(request, "Invalid date range. Showing the current month.")
+
+    issues = Issue.objects.filter(issued_date__date__gte=start_date, issued_date__date__lte=end_date).select_related("product")
+    returns = Return.objects.filter(return_date__date__gte=start_date, return_date__date__lte=end_date).select_related("product")
+    expenses = Expense.objects.filter(expense_date__gte=start_date, expense_date__lte=end_date)
+
+    sales_revenue = Decimal("0.00")
+    cost_of_goods_sold = Decimal("0.00")
+    for issue in issues:
+        sale_price = issue.unit_price_at_issue or issue.product.unit_price
+        sales_revenue += sale_price * issue.issued_quantity
+        cost_of_goods_sold += issue.unit_cost_at_issue * issue.issued_quantity
+
+    returned_revenue = Decimal("0.00")
+    returned_cost = Decimal("0.00")
+    for returned in returns:
+        sale_price = returned.unit_price_at_return or returned.product.unit_price
+        returned_revenue += sale_price * returned.return_quantity
+        returned_cost += returned.unit_cost_at_return * returned.return_quantity
+
+    revenue = sales_revenue - returned_revenue
+    net_cogs = cost_of_goods_sold - returned_cost
+    gross_profit = revenue - net_cogs
+    total_expenses = sum((expense.amount for expense in expenses), Decimal("0.00"))
+    net_profit = gross_profit - total_expenses
+    expense_breakdown = []
+    for category, label in Expense.Category.choices:
+        amount = sum((item.amount for item in expenses if item.category == category), Decimal("0.00"))
+        if amount:
+            expense_breakdown.append({"category": label, "amount": amount})
+
+    return render(request, "products/profit_loss_report.html", {
+        "start_date": start_date.isoformat(), "end_date": end_date.isoformat(),
+        "sales_revenue": sales_revenue, "returned_revenue": returned_revenue,
+        "revenue": revenue, "cost_of_goods_sold": net_cogs,
+        "gross_profit": gross_profit, "expense_breakdown": expense_breakdown,
+        "total_expenses": total_expenses, "net_profit": net_profit,
+        "is_profit": net_profit >= 0, "issue_count": issues.count(),
+        "expense_count": expenses.count(),
+    })
+
+
+@login_required
+@admin_required
+def export_profit_loss_csv(request):
+    today = now().date()
+    start_value = request.GET.get("start_date", today.replace(day=1).isoformat())
+    end_value = request.GET.get("end_date", today.isoformat())
+    try:
+        start_date = date.fromisoformat(start_value)
+        end_date = date.fromisoformat(end_value)
+        if start_date > end_date:
+            raise ValueError
+    except (TypeError, ValueError):
+        start_date, end_date = today.replace(day=1), today
+
+    issues = Issue.objects.filter(issued_date__date__range=(start_date, end_date)).select_related("product")
+    returns = Return.objects.filter(return_date__date__range=(start_date, end_date)).select_related("product")
+    expenses = Expense.objects.filter(expense_date__range=(start_date, end_date))
+    sales = sum(((item.unit_price_at_issue or item.product.unit_price) * item.issued_quantity for item in issues), Decimal("0.00"))
+    cogs = sum((item.unit_cost_at_issue * item.issued_quantity for item in issues), Decimal("0.00"))
+    returned_sales = sum(((item.unit_price_at_return or item.product.unit_price) * item.return_quantity for item in returns), Decimal("0.00"))
+    returned_cogs = sum((item.unit_cost_at_return * item.return_quantity for item in returns), Decimal("0.00"))
+    revenue = sales - returned_sales
+    net_cogs = cogs - returned_cogs
+    gross_profit = revenue - net_cogs
+    total_expenses = sum((item.amount for item in expenses), Decimal("0.00"))
+    net_profit = gross_profit - total_expenses
+
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="profit_loss_report.csv"'
+    writer = csv.writer(response)
+    writer.writerow(["Profit & Loss Report", start_date.isoformat(), end_date.isoformat()])
+    writer.writerow(["Sales revenue", sales])
+    writer.writerow(["Sales returns", returned_sales])
+    writer.writerow(["Net revenue", revenue])
+    writer.writerow(["Cost of goods sold", net_cogs])
+    writer.writerow(["Gross profit", gross_profit])
+    writer.writerow(["Operating expenses", total_expenses])
+    writer.writerow(["Net profit / (loss)", net_profit])
+    writer.writerow([])
+    writer.writerow(["Expense category", "Description", "Date", "Amount"])
+    for expense in expenses:
+        writer.writerow([expense.category, expense.description, expense.expense_date, expense.amount])
+    return response
