@@ -1,5 +1,5 @@
 from django import forms
-from .models import Product, Issue, Return
+from .models import Product, Issue, Return, Expense
 
 TAILWIND_INPUT = (
     "block w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 "
@@ -10,10 +10,11 @@ TAILWIND_INPUT = (
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = ['name', 'unit_price', 'quantity']
+        fields = ['name', 'unit_price', 'cost_price', 'quantity']
         widgets = {
             'name': forms.TextInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter product name'}),
-            'unit_price': forms.NumberInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter unit price', 'min': '0', 'step': '0.01'}),
+            'unit_price': forms.NumberInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter selling price', 'min': '0', 'step': '0.01'}),
+            'cost_price': forms.NumberInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter purchase / cost price', 'min': '0', 'step': '0.01'}),
             'quantity': forms.NumberInput(attrs={'class': TAILWIND_INPUT, 'placeholder': 'Enter available quantity', 'min': '0'}),
         }
 
@@ -55,3 +56,21 @@ class CreateInventoryUserForm(UserCreationForm):
         self.fields["username"].widget.attrs["placeholder"] = "Choose a username"
         self.fields["password1"].widget.attrs["placeholder"] = "Create a password"
         self.fields["password2"].widget.attrs["placeholder"] = "Confirm the password"
+
+
+class ExpenseForm(forms.ModelForm):
+    class Meta:
+        model = Expense
+        fields = ["category", "description", "amount", "expense_date"]
+        widgets = {
+            "category": forms.Select(attrs={"class": TAILWIND_INPUT}),
+            "description": forms.TextInput(attrs={"class": TAILWIND_INPUT, "placeholder": "e.g. Office rent"}),
+            "amount": forms.NumberInput(attrs={"class": TAILWIND_INPUT, "min": "0.01", "step": "0.01", "placeholder": "Enter amount"}),
+            "expense_date": forms.DateInput(attrs={"class": TAILWIND_INPUT, "type": "date"}),
+        }
+
+    def clean_amount(self):
+        amount = self.cleaned_data["amount"]
+        if amount <= 0:
+            raise forms.ValidationError("Expense amount must be greater than zero.")
+        return amount
