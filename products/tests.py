@@ -245,9 +245,12 @@ class IssueHistoryDateFilterTests(TestCase):
         first = timezone.make_aware(datetime.combine(date(2026, 11, 10), time(9, 0)))
         second = timezone.make_aware(datetime.combine(date(2026, 11, 20), time(9, 0)))
         third = timezone.make_aware(datetime.combine(date(2026, 12, 2), time(9, 0)))
-        Issue.objects.create(product=self.product, issued_quantity=1, issued_date=first)
-        Issue.objects.create(product=self.product, issued_quantity=2, issued_date=second)
-        Issue.objects.create(product=self.product, issued_quantity=3, issued_date=third)
+        first_issue = Issue.objects.create(product=self.product, issued_quantity=1)
+        second_issue = Issue.objects.create(product=self.product, issued_quantity=2)
+        third_issue = Issue.objects.create(product=self.product, issued_quantity=3)
+        Issue.objects.filter(pk=first_issue.pk).update(issued_date=first)
+        Issue.objects.filter(pk=second_issue.pk).update(issued_date=second)
+        Issue.objects.filter(pk=third_issue.pk).update(issued_date=third)
         self.client.force_login(self.admin)
 
     def test_issue_history_filters_inclusive_date_range(self):
