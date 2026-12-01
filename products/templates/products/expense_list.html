@@ -1,0 +1,21 @@
+{% extends 'products/base.html' %}
+{% block title %}Expenses | Arfaana Inventory{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div><p class="text-xs font-bold uppercase tracking-widest text-brand-600">Finance / Expenses</p><h1 class="mt-2 text-3xl font-extrabold text-slate-900">Operating expenses</h1><p class="mt-1 text-sm text-slate-500">Record rent, salaries, utilities and other business expenses.</p></div>
+    {% if messages %}{% for message in messages %}<div class="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ message }}</div>{% endfor %}{% endif %}
+    <div class="grid gap-5 xl:grid-cols-3">
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft xl:col-span-1">
+            <h2 class="text-lg font-bold text-slate-900">Add expense</h2>
+            <form method="post" class="mt-5 space-y-4">{% csrf_token %}
+                {% for field in form %}<div><label for="{{ field.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-700">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="mt-1 text-xs text-rose-600">{{ error }}</p>{% endfor %}</div>{% endfor %}
+                <button type="submit" class="w-full rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-700">Save expense</button>
+            </form>
+        </section>
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft xl:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h2 class="font-bold text-slate-900">Recent expenses</h2><p class="mt-1 text-xs text-slate-500">Latest 100 records</p></div><p class="text-lg font-extrabold text-slate-900">{{ total_expenses|floatformat:2 }} BDT</p></div>
+            <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Category</th><th class="px-4 py-3">Description</th><th class="px-4 py-3">Amount</th></tr></thead><tbody class="divide-y divide-slate-100">{% for expense in expenses %}<tr><td class="px-4 py-3">{{ expense.expense_date }}</td><td class="px-4 py-3">{{ expense.category }}</td><td class="px-4 py-3">{{ expense.description }}</td><td class="px-4 py-3 font-semibold">{{ expense.amount|floatformat:2 }} BDT</td></tr>{% empty %}<tr><td colspan="4" class="px-4 py-12 text-center text-slate-400">No expenses recorded yet.</td></tr>{% endfor %}</tbody></table></div>
+        </section>
+    </div>
+</div>
+{% endblock %}
