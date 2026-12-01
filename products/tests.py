@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Issue, Product, Return
+from .models import Expense, Issue, Product, Return
 
 
 class InventoryPageTests(TestCase):
@@ -157,3 +157,75 @@ class MobileResponsiveLayoutTests(TestCase):
         ]:
             with self.subTest(destination=destination):
                 self.assertContains(response, destination)
+
+
+class ProfitLossFeatureTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_superuser(
+            username="finance-admin", email="finance@example.com", password="finance-password-123"
+        )
+        self.operator = get_user_model().objects.create_user(
+            username="finance-operator", password="finance-operator-password"
+        )
+        from django.contrib.auth.models import Group
+        group, _ = Group.objects.get_or_create(name="Inventory Operators")
+        self.operator.groups.add(group)
+        self.product = Product.objects.create(
+            name="Finance test item", unit_price=Decimal("100.00"),
+            cost_price=Decimal("60.00"), quantity=10,
+        )
+
+    def test_issue_stores_historical_sale_and_cost_prices(self):
+        self.client.force_login(self.operator)
+        response = self.client.post(reverse("issue_product", args=[self.product.pk]), {"issued_quantity": 2})
+        self.assertRedirects(response, reverse("product_list"))
+        issue = Issue.objects.get(product=self.product)
+        self.assertEqual(issue.unit_price_at_issue, Decimal("100.00"))
+        self.assertEqual(issue.unit_cost_at_issue, Decimal("60.00"))
+
+    def test_profit_loss_calculates_revenue_cogs_expenses_and_net_profit(self):
+        from django.utils import timezone
+        Issue.objects.create(
+            product=self.product, issued_quantity=2,
+            unit_price_at_issue=Decimal("100.00"), unit_cost_at_issue=Decimal("60.00"),
+        )
+        Expense.objects.create(
+            category=Expense.Category.RENT, description="Office rent",
+            amount=Decimal("30.00"), expense_date=timezone.localdate(),
+        )
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("profit_loss_report"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["revenue"], Decimal("200.00"))
+        self.assertEqual(response.context["cost_of_goods_sold"], Decimal("120.00"))
+        self.assertEqual(response.context["gross_profit"], Decimal("80.00"))
+        self.assertEqual(response.context["total_expenses"], Decimal("30.00"))
+        self.assertEqual(response.context["net_profit"], Decimal("50.00"))
+
+    def test_expense_can_be_recorded_by_admin(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse("expense_list"), {
+            "category": "Utilities", "description": "Electricity bill",
+            "amount": "45.50", "expense_date": "2026-12-01",
+        })
+        self.assertRedirects(response, reverse("expense_list"))
+        self.assertEqual(Expense.objects.count(), 1)
+
+    def test_operator_cannot_access_financial_pages_or_exports(self):
+        self.client.force_login(self.operator)
+        for url in [reverse("profit_loss_report"), reverse("expense_list"), reverse("export_profit_loss_csv")]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_profit_loss_date_filter_excludes_other_periods(self):
+        from datetime import date
+        Expense.objects.create(
+            category="Other", description="Old expense", amount=Decimal("999.00"),
+            expense_date=date(2020, 1, 1),
+        )
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("profit_loss_report"), {
+            "start_date": "2026-12-01", "end_date": "2026-12-01",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["total_expenses"], Decimal("0.00"))

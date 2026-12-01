@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Product, Issue, Return
+from .models import Product, Issue, Return, Expense
 
 # =============================
 # Product Admin
@@ -41,3 +41,11 @@ class ReturnAdmin(admin.ModelAdmin):
     search_fields = ('product__name',)
     readonly_fields = ('return_date',)
     list_per_page = 20
+
+
+@admin.register(Expense)
+class ExpenseAdmin(admin.ModelAdmin):
+    list_display = ("expense_date", "category", "description", "amount", "created_by")
+    list_filter = ("category", "expense_date")
+    search_fields = ("description",)
+    date_hierarchy = "expense_date"

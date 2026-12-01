@@ -19,6 +19,9 @@ urlpatterns = [
     path('daily-report/', views.daily_issue_report, name='daily_issue_report'),
     path('sales/daily/', views.daily_sales_report, name='daily_sales_report'),
     path('sales/monthly/', views.monthly_sales_report, name='monthly_sales_report'),
+    path('reports/profit-loss/', views.profit_loss_report, name='profit_loss_report'),
+    path('expenses/', views.expense_list_create, name='expense_list'),
+    path('export/profit-loss-csv/', views.export_profit_loss_csv, name='export_profit_loss_csv'),
 
     #authentication
     path('users/create/', views.create_inventory_user, name='create_inventory_user'),
