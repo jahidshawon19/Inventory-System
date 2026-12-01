@@ -229,3 +229,42 @@ class ProfitLossFeatureTests(TestCase):
         })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["total_expenses"], Decimal("0.00"))
+
+class IssueHistoryDateFilterTests(TestCase):
+    def setUp(self):
+        from datetime import date, datetime, time
+        from django.utils import timezone
+
+        self.admin = get_user_model().objects.create_superuser(
+            username="issue-filter-admin", email="issue-filter@example.com",
+            password="issue-filter-password-123",
+        )
+        self.product = Product.objects.create(
+            name="Date filter product", unit_price=Decimal("75.00"), quantity=20,
+        )
+        first = timezone.make_aware(datetime.combine(date(2026, 11, 10), time(9, 0)))
+        second = timezone.make_aware(datetime.combine(date(2026, 11, 20), time(9, 0)))
+        third = timezone.make_aware(datetime.combine(date(2026, 12, 2), time(9, 0)))
+        Issue.objects.create(product=self.product, issued_quantity=1, issued_date=first)
+        Issue.objects.create(product=self.product, issued_quantity=2, issued_date=second)
+        Issue.objects.create(product=self.product, issued_quantity=3, issued_date=third)
+        self.client.force_login(self.admin)
+
+    def test_issue_history_filters_inclusive_date_range(self):
+        response = self.client.get(reverse("issue_history"), {
+            "start_date": "2026-11-10", "end_date": "2026-11-20",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["issues"].values_list("issued_quantity", flat=True)), [2, 1])
+
+    def test_issue_history_supports_single_date_bound(self):
+        response = self.client.get(reverse("issue_history"), {"start_date": "2026-11-20"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["issues"].values_list("issued_quantity", flat=True)), [3, 2])
+
+    def test_issue_history_invalid_range_returns_no_records(self):
+        response = self.client.get(reverse("issue_history"), {
+            "start_date": "2026-12-20", "end_date": "2026-12-01",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["issues"].count(), 0)
