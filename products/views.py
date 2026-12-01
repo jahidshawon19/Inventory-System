@@ -118,7 +118,28 @@ def issue_product(request, id):
 @admin_required
 def issue_history(request):
     issues = Issue.objects.select_related('product').order_by('-issued_date')
-    return render(request, 'products/issue_history.html', {'issues': issues})
+    start_value = request.GET.get('start_date', '').strip()
+    end_value = request.GET.get('end_date', '').strip()
+
+    try:
+        if start_value:
+            start_date = date.fromisoformat(start_value)
+            issues = issues.filter(issued_date__date__gte=start_date)
+        if end_value:
+            end_date = date.fromisoformat(end_value)
+            issues = issues.filter(issued_date__date__lte=end_date)
+        if start_value and end_value and start_date > end_date:
+            messages.error(request, "The start date cannot be later than the end date.")
+            issues = Issue.objects.none()
+    except ValueError:
+        messages.error(request, "Invalid date filter. Please select valid dates.")
+        issues = Issue.objects.none()
+
+    return render(request, 'products/issue_history.html', {
+        'issues': issues,
+        'start_date': start_value,
+        'end_date': end_value,
+    })
 
 
 
