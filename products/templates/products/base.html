@@ -81,6 +81,79 @@
             .mobile-table tbody tr { padding: .6rem; }
             .mobile-table tbody td::before { flex-basis: 34%; max-width: 34%; }
         }
+
+        /* Project-wide responsive foundations */
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { width: 100%; max-width: 100%; }
+        body { min-width: 320px; }
+        main, section, article, aside, header, footer, form, nav { min-width: 0; }
+        h1, h2, h3, p, a, label, td, th, span, strong { overflow-wrap: anywhere; }
+        pre, code { max-width: 100%; overflow-x: auto; }
+        .page-scroll > * { min-width: 0; max-width: 100%; }
+        .page-scroll .grid > *, .page-scroll .flex > * { min-width: 0; }
+        .page-scroll img, .page-scroll video, .page-scroll iframe { max-width: 100%; }
+        .page-scroll input, .page-scroll select, .page-scroll textarea { min-height: 44px; }
+        .page-scroll textarea { min-height: 110px; }
+        .page-scroll button, .page-scroll [role=button], .page-scroll a.inline-flex { min-height: 44px; }
+        .page-scroll form { max-width: 100%; }
+        .page-scroll form > * { min-width: 0; }
+        .page-scroll .overflow-x-auto { max-width: 100%; }
+        .mobile-nav-panel { max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain; }
+        .mobile-nav-panel a { min-width: 0; overflow-wrap: anywhere; }
+        .mobile-nav-toggle { min-width: 44px; min-height: 44px; }
+        .mobile-table { width: 100%; }
+        .mobile-table td, .mobile-table th { overflow-wrap: anywhere; }
+        .mobile-table td > *, .mobile-table td > div { min-width: 0; max-width: 100%; }
+        .mobile-table td a { overflow-wrap: anywhere; }
+        .mobile-table td img { max-width: 3rem; height: auto; }
+        .responsive-actions { align-items: stretch; }
+        .responsive-actions > * { max-width: 100%; }
+        @media (max-width: 767px) {
+            .page-scroll { padding-left: max(.75rem, env(safe-area-inset-left)) !important; padding-right: max(.75rem, env(safe-area-inset-right)) !important; }
+            .header-inner { display: flex; flex-wrap: wrap; gap: .65rem !important; padding-top: .7rem !important; padding-bottom: .7rem !important; }
+            .header-inner > div:first-child { flex: 1 1 auto; min-width: 0; }
+            .header-inner > div:nth-child(2) { margin-left: auto; min-width: 0; }
+            .header-inner > div:nth-child(2) form { flex: 0 0 auto; }
+            .header-inner > div:nth-child(2) form button { white-space: nowrap; }
+            .mobile-nav-toggle { flex: 0 0 44px; }
+            .mobile-nav-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .page-scroll .grid { min-width: 0; }
+            .page-scroll .grid > * { min-width: 0; }
+            .page-scroll .flex { min-width: 0; }
+            .page-scroll form button, .page-scroll form a { min-height: 44px; }
+            .page-scroll .overflow-hidden.rounded-2xl { max-width: 100%; }
+            .mobile-table { display: block; table-layout: fixed; }
+            .mobile-table tbody { width: 100%; }
+            .mobile-table tbody tr { min-width: 0; width: 100%; }
+            .mobile-table tbody td { min-width: 0; max-width: 100%; }
+            .mobile-table tbody td > div { display: flex; flex-wrap: wrap; gap: .4rem; }
+            .mobile-table tbody td:last-child > div { justify-content: flex-start; }
+            .mobile-table tbody td:last-child a { flex: 1 1 auto; min-width: 5rem; }
+            .mobile-table tbody td:not(:last-child) { text-align: right; }
+            .page-scroll .whitespace-nowrap { white-space: normal !important; }
+            .page-scroll .overflow-x-auto { overflow-x: visible; }
+            .page-scroll [class*="min-w-"] { min-width: 0 !important; }
+            .page-scroll .flex.justify-end { justify-content: stretch; }
+            .page-scroll .flex.justify-end > button,
+            .page-scroll .flex.justify-end > a { flex: 1 1 100%; text-align: center; }
+            footer { padding-left: 1rem !important; padding-right: 1rem !important; padding-bottom: max(1.25rem, env(safe-area-inset-bottom)) !important; }
+        }
+        @media (max-width: 420px) {
+            .header-inner > div:first-child > div p:first-child { max-width: min(8.5rem, 38vw); }
+            .header-inner > div:nth-child(2) { gap: .35rem !important; }
+            .header-inner > div:nth-child(2) > span { display: none; }
+            .header-inner > div:nth-child(2) form button { padding: .45rem .55rem; font-size: .68rem; }
+            .mobile-nav-panel { grid-template-columns: minmax(0, 1fr); }
+            .page-scroll .grid.grid-cols-6 { gap: .25rem; }
+            .mobile-table tbody td::before { flex-basis: 32%; max-width: 32%; font-size: .62rem; }
+        }
+        @media (min-width: 768px) and (max-width: 1023px) {
+            .desktop-sidebar { width: 14rem; padding-left: 1rem; padding-right: 1rem; }
+            .page-scroll { padding-left: 1.25rem !important; padding-right: 1.25rem !important; }
+            .page-scroll .overflow-x-auto { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .page-scroll table:not(.mobile-table) { min-width: 38rem; }
+        }
+
         @media (min-width: 768px) {
             .mobile-nav-toggle { display: none; }
             .mobile-nav-panel { display: none !important; }
