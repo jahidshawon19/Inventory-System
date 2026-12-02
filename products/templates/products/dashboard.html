@@ -52,8 +52,8 @@
             {% endfor %}
         </div>
         <div class="mt-5 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2">
-            <div><p class="text-xs text-slate-500">Current month revenue</p><p class="mt-1 text-xl font-bold text-emerald-600">৳{{ monthly_performance|last.revenue|floatformat:2 }}</p></div>
-            <div><p class="text-xs text-slate-500">Current month expenses</p><p class="mt-1 text-xl font-bold text-amber-600">৳{{ monthly_performance|last.expenses|floatformat:2 }}</p></div>
+            <div><p class="text-xs text-slate-500">Current month revenue</p><p class="mt-1 text-xl font-bold text-emerald-600">৳{{ current_month.revenue|floatformat:2 }}</p></div>
+            <div><p class="text-xs text-slate-500">Current month expenses</p><p class="mt-1 text-xl font-bold text-amber-600">৳{{ current_month.expenses|floatformat:2 }}</p></div>
         </div>
     </section>
 

@@ -94,6 +94,8 @@ def dashboard(request):
     recent_returns = Return.objects.select_related("product").order_by("-return_date")[:5]
 
     context = {
+        "today": today,
+        "current_month": monthly_performance[-1],
         "total_products": total_products,
         "total_stock": total_stock,
         "total_stock_value": total_stock_value,
