@@ -3,7 +3,7 @@ from .models import Product, Issue, Return, Expense
 from .forms import ProductForm, IssueForm, ReturnForm
 from django.utils.timezone import now
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
+from django.db.models import Sum, Count
 from datetime import datetime
 import csv
 from django.http import HttpResponse
@@ -19,28 +19,98 @@ from datetime import date
 @login_required
 @admin_required
 def dashboard(request):
-    products = Product.objects.all()
-    total_products = products.count()
-    total_stock = sum(p.quantity for p in products)
-
     today = now().date()
-    issues_today = Issue.objects.filter(issued_date__date=today)
-    total_issued_today = sum(i.issued_quantity for i in issues_today)
+    products = Product.objects.all()
 
-    low_stock = Product.objects.filter(quantity__lte=5)
+    total_products = products.count()
+    total_stock = products.aggregate(total=Sum("quantity"))["total"] or 0
+    total_stock_value = sum(
+        (product.cost_price * product.quantity for product in products),
+        Decimal("0.00"),
+    )
+    total_issued_products = Issue.objects.aggregate(
+        total=Sum("issued_quantity")
+    )["total"] or 0
 
-    recent_issues = Issue.objects.select_related('product').order_by('-issued_date')[:5]
-    recent_returns = Return.objects.select_related('product').order_by('-return_date')[:5]
+    low_stock_products = products.filter(quantity__gt=0, quantity__lte=5)
+    out_of_stock_products = products.filter(quantity=0)
+
+    top_issued_products = (
+        Issue.objects.values("product__name")
+        .annotate(total_quantity=Sum("issued_quantity"), issue_count=Count("id"))
+        .order_by("-total_quantity", "product__name")[:5]
+    )
+
+    # Build a rolling six-month view, including the current month.
+    monthly_performance = []
+    for offset in range(5, -1, -1):
+        month_index = today.month - 1 - offset
+        year = today.year + month_index // 12
+        month = month_index % 12 + 1
+        month_start = date(year, month, 1)
+        next_month_index = month + 1
+        next_month_year = year
+        if next_month_index == 13:
+            next_month_index = 1
+            next_month_year += 1
+        next_month_start = date(next_month_year, next_month_index, 1)
+
+        month_issues = Issue.objects.filter(
+            issued_date__date__gte=month_start,
+            issued_date__date__lt=next_month_start,
+        )
+        month_returns = Return.objects.filter(
+            return_date__date__gte=month_start,
+            return_date__date__lt=next_month_start,
+        )
+        month_expenses = Expense.objects.filter(
+            expense_date__gte=month_start,
+            expense_date__lt=next_month_start,
+        )
+        issued_revenue = sum(
+            ((item.unit_price_at_issue or item.product.unit_price) * item.issued_quantity
+             for item in month_issues.select_related("product")),
+            Decimal("0.00"),
+        )
+        returned_revenue = sum(
+            ((item.unit_price_at_return or item.product.unit_price) * item.return_quantity
+             for item in month_returns.select_related("product")),
+            Decimal("0.00"),
+        )
+        expenses_total = month_expenses.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        monthly_performance.append({
+            "label": month_start.strftime("%b %Y"),
+            "revenue": issued_revenue - returned_revenue,
+            "expenses": expenses_total,
+        })
+
+    max_monthly_amount = max(
+        (max(item["revenue"], item["expenses"]) for item in monthly_performance),
+        default=Decimal("0.00"),
+    )
+    max_monthly_amount = max(max_monthly_amount, Decimal("1.00"))
+
+    recent_issues = Issue.objects.select_related("product").order_by("-issued_date")[:5]
+    recent_returns = Return.objects.select_related("product").order_by("-return_date")[:5]
 
     context = {
-        'total_products': total_products,
-        'total_stock': total_stock,
-        'total_issued_today': total_issued_today,
-        'low_stock': low_stock,
-        'recent_issues': recent_issues,
-        'recent_returns': recent_returns
+        "today": today,
+        "current_month": monthly_performance[-1],
+        "total_products": total_products,
+        "total_stock": total_stock,
+        "total_stock_value": total_stock_value,
+        "total_issued_products": total_issued_products,
+        "low_stock_count": low_stock_products.count(),
+        "out_of_stock_count": out_of_stock_products.count(),
+        "low_stock_products": low_stock_products.order_by("quantity", "name")[:5],
+        "out_of_stock_products": out_of_stock_products.order_by("name")[:5],
+        "top_issued_products": top_issued_products,
+        "monthly_performance": monthly_performance,
+        "max_monthly_amount": max_monthly_amount,
+        "recent_issues": recent_issues,
+        "recent_returns": recent_returns,
     }
-    return render(request, 'products/dashboard.html', context)
+    return render(request, "products/dashboard.html", context)
 
 
 
