@@ -271,3 +271,66 @@ class IssueHistoryDateFilterTests(TestCase):
         })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["issues"].count(), 0)
+
+
+
+class AdvancedDashboardTests(TestCase):
+    def setUp(self):
+        from datetime import date
+        from django.utils import timezone
+        self.admin = get_user_model().objects.create_superuser(
+            username="dashboard-admin", email="dashboard@example.com",
+            password="dashboard-password-123",
+        )
+        self.product = Product.objects.create(
+            name="Dashboard monitor", unit_price=Decimal("250.00"),
+            cost_price=Decimal("150.00"), quantity=4,
+        )
+        self.client.force_login(self.admin)
+
+    def test_dashboard_shows_stock_valuation_issue_totals_and_stock_alert_counts(self):
+        Issue.objects.create(
+            product=self.product, issued_quantity=3,
+            unit_price_at_issue=Decimal("250.00"), unit_cost_at_issue=Decimal("150.00"),
+        )
+        Product.objects.create(
+            name="Out of stock item", unit_price=Decimal("100.00"),
+            cost_price=Decimal("60.00"), quantity=0,
+        )
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["total_stock_value"], Decimal("600.00"))
+        self.assertEqual(response.context["total_issued_products"], 3)
+        self.assertEqual(response.context["low_stock_count"], 1)
+        self.assertEqual(response.context["out_of_stock_count"], 1)
+        self.assertContains(response, "Most frequently issued products")
+
+    def test_dashboard_monthly_revenue_uses_issue_price_snapshot_and_expenses(self):
+        from django.utils import timezone
+        today = timezone.localdate()
+        Issue.objects.create(
+            product=self.product, issued_quantity=2,
+            unit_price_at_issue=Decimal("200.00"), unit_cost_at_issue=Decimal("100.00"),
+        )
+        Return.objects.create(
+            product=self.product, return_quantity=1,
+            unit_price_at_return=Decimal("200.00"), unit_cost_at_return=Decimal("100.00"),
+        )
+        Expense.objects.create(
+            category=Expense.Category.UTILITIES, description="Dashboard electricity",
+            amount=Decimal("75.00"), expense_date=today,
+        )
+        response = self.client.get(reverse("dashboard"))
+        current_month = response.context["monthly_performance"][-1]
+        self.assertEqual(current_month["revenue"], Decimal("200.00"))
+        self.assertEqual(current_month["expenses"], Decimal("75.00"))
+
+    def test_dashboard_is_admin_only(self):
+        operator = get_user_model().objects.create_user(
+            username="dashboard-operator", password="dashboard-operator-password",
+        )
+        from django.contrib.auth.models import Group
+        group, _ = Group.objects.get_or_create(name="Inventory Operators")
+        operator.groups.add(group)
+        self.client.force_login(operator)
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 403)

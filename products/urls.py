@@ -3,8 +3,8 @@ from . import views
 from django.contrib.auth.views import LogoutView, LoginView
 
 urlpatterns = [
-    # path('', views.dashboard, name='dashboard'),
     path('', views.product_list, name='product_list'),
+    path('dashboard/', views.dashboard, name='dashboard'),
     path('create/', views.product_create, name='product_create'),
     path('update/<int:id>/', views.product_update, name='product_update'),
     path('delete/<int:id>/', views.product_delete, name='product_delete'),
