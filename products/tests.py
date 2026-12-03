@@ -197,7 +197,7 @@ class ProfitLossFeatureTests(TestCase):
     def test_issue_stores_historical_sale_and_cost_prices(self):
         self.client.force_login(self.operator)
         response = self.client.post(reverse("issue_product", args=[self.product.pk]), {"issued_quantity": 2})
-        self.assertRedirects(response, reverse("product_list"))
+        self.assertRedirects(response, reverse("product_detail", args=[self.product.pk]))
         issue = Issue.objects.get(product=self.product)
         self.assertEqual(issue.unit_price_at_issue, Decimal("100.00"))
         self.assertEqual(issue.unit_cost_at_issue, Decimal("60.00"))
