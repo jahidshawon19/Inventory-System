@@ -44,6 +44,25 @@ class InventoryPageTests(TestCase):
         self.assertContains(response, "Edit")
         self.assertContains(response, "Delete")
 
+    def test_product_create_page_loads(self):
+        response = self.client.get(reverse("product_create"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Save product")
+
+    def test_product_can_be_created(self):
+        response = self.client.post(reverse("product_create"), {
+            "name": "New test mouse",
+            "unit_price": "850.00",
+            "cost_price": "600.00",
+            "quantity": "15",
+        })
+        self.assertRedirects(response, reverse("product_list"))
+        product = Product.objects.get(name="New test mouse")
+        self.assertEqual(product.unit_price, Decimal("850.00"))
+        self.assertEqual(product.cost_price, Decimal("600.00"))
+        self.assertEqual(product.quantity, 15)
+        self.assertEqual(product.total_price, Decimal("12750.00"))
+
     def test_inventory_pages_load(self):
         page_names = [
             "product_create",
