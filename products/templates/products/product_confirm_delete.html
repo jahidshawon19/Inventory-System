@@ -6,6 +6,6 @@
     <p class="mt-5 text-xs font-bold uppercase tracking-[.18em] text-rose-600">Delete product</p>
     <h1 class="mt-2 text-2xl font-extrabold text-slate-900">Are you sure?</h1>
     <p class="mt-3 text-sm leading-6 text-slate-500">You are about to delete <strong class="text-slate-800">{{ product.name }}</strong>. This action cannot be undone.</p>
-    <form method="post" class="mt-8 flex flex-col-reverse justify-center gap-3 sm:flex-row">{% csrf_token %}<a href="{% url 'product_list' %}" class="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</a><button type="submit" class="rounded-xl bg-rose-600 px-5 py-3 text-sm font-semibold text-white hover:bg-rose-700">Yes, delete product</button></form>
+    <form method="post" class="mt-8 flex flex-col-reverse justify-center gap-3 sm:flex-row">{% csrf_token %}<a href="{% url 'product_detail' product.id %}" class="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</a><button type="submit" class="rounded-xl bg-rose-600 px-5 py-3 text-sm font-semibold text-white hover:bg-rose-700">Yes, delete product</button></form>
 </div>
 {% endblock %}

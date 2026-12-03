@@ -31,7 +31,18 @@ class InventoryPageTests(TestCase):
         response = self.client.get(reverse("product_list"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Test keyboard")
-        self.assertContains(response, "Return")
+        self.assertContains(response, "View")
+
+    def test_product_details_page_displays_product_and_transaction_history(self):
+        Issue.objects.create(product=self.product, issued_quantity=2)
+        Return.objects.create(product=self.product, return_quantity=1)
+        response = self.client.get(reverse("product_detail", args=[self.product.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Test keyboard")
+        self.assertContains(response, "Recent issue history")
+        self.assertContains(response, "Recent return history")
+        self.assertContains(response, "Edit")
+        self.assertContains(response, "Delete")
 
     def test_inventory_pages_load(self):
         page_names = [
@@ -52,7 +63,7 @@ class InventoryPageTests(TestCase):
             reverse("issue_product", args=[self.product.pk]),
             {"issued_quantity": 3},
         )
-        self.assertRedirects(response, reverse("product_list"))
+        self.assertRedirects(response, reverse("product_detail", args=[self.product.pk]))
         self.product.refresh_from_db()
         self.assertEqual(self.product.quantity, 17)
         self.assertEqual(Issue.objects.filter(product=self.product).count(), 1)
@@ -62,7 +73,7 @@ class InventoryPageTests(TestCase):
             reverse("return_product", args=[self.product.pk]),
             {"return_quantity": 2},
         )
-        self.assertRedirects(response, reverse("product_list"))
+        self.assertRedirects(response, reverse("product_detail", args=[self.product.pk]))
         self.product.refresh_from_db()
         self.assertEqual(self.product.quantity, 22)
         self.assertEqual(Return.objects.filter(product=self.product).count(), 1)
@@ -97,16 +108,24 @@ class InventoryRolePermissionTests(TestCase):
         response = self.client.post(
             reverse("issue_product", args=[self.product.pk]), {"issued_quantity": 2}
         )
-        self.assertRedirects(response, reverse("product_list"))
+        self.assertRedirects(response, reverse("product_detail", args=[self.product.pk]))
         self.product.refresh_from_db()
         self.assertEqual(self.product.quantity, 8)
+
+    def test_operator_can_view_product_details_but_admin_actions_remain_restricted(self):
+        self.client.force_login(self.operator)
+        response = self.client.get(reverse("product_detail", args=[self.product.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Issue")
+        self.assertNotContains(response, "Edit")
+        self.assertNotContains(response, "Delete")
+        self.assertNotContains(response, "Return")
 
     def test_operator_cannot_access_admin_features(self):
         self.client.force_login(self.operator)
         restricted_pages = [
             reverse("product_create"), reverse("product_update", args=[self.product.pk]),
-            reverse("product_delete", args=[self.product.pk]), reverse("issue_history"),
-            reverse("return_product", args=[self.product.pk]),
+            reverse("product_delete", args=[self.product.pk]), reverse("return_product", args=[self.product.pk]), reverse("issue_history"),
             reverse("daily_issue_report"), reverse("daily_sales_report"),
             reverse("monthly_sales_report"), reverse("create_inventory_user"),
         ]
@@ -178,7 +197,7 @@ class ProfitLossFeatureTests(TestCase):
     def test_issue_stores_historical_sale_and_cost_prices(self):
         self.client.force_login(self.operator)
         response = self.client.post(reverse("issue_product", args=[self.product.pk]), {"issued_quantity": 2})
-        self.assertRedirects(response, reverse("product_list"))
+        self.assertRedirects(response, reverse("product_detail", args=[self.product.pk]))
         issue = Issue.objects.get(product=self.product)
         self.assertEqual(issue.unit_price_at_issue, Decimal("100.00"))
         self.assertEqual(issue.unit_cost_at_issue, Decimal("60.00"))
