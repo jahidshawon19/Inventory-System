@@ -122,6 +122,19 @@ def product_list(request):
     return render(request, 'products/product_list.html', {'products': products})
 
 
+@login_required
+@operator_or_admin_required
+def product_detail(request, id):
+    product = get_object_or_404(Product, id=id)
+    recent_issues = product.issue_set.order_by("-issued_date")[:10]
+    recent_returns = product.return_set.order_by("-return_date")[:10]
+    return render(request, "products/product_detail.html", {
+        "product": product,
+        "recent_issues": recent_issues,
+        "recent_returns": recent_returns,
+    })
+
+
 
 @login_required
 @admin_required
@@ -139,7 +152,7 @@ def product_update(request, id):
     form = ProductForm(request.POST or None, instance=product)
     if form.is_valid():
         form.save()
-        return redirect('product_list')
+        return redirect('product_detail', id=product.id)
     return render(request, 'products/product_form.html', {'form': form})
 
 @login_required
@@ -176,7 +189,7 @@ def issue_product(request, id):
             issue.unit_cost_at_issue = product.cost_price
             issue.save()
 
-            return redirect('product_list')
+            return redirect('product_detail', id=product.id)
 
     return render(request, 'products/issue_product.html', {
         'product': product,
@@ -231,7 +244,7 @@ def return_product(request, id):
         ret.unit_cost_at_return = product.cost_price
         ret.save()
 
-        return redirect('product_list')
+        return redirect('product_detail', id=product.id)
 
     return render(request, 'products/return_product.html', {
         'product': product,
