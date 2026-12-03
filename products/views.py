@@ -143,7 +143,7 @@ def product_create(request):
     if form.is_valid():
         form.save()
         return redirect('product_list')
-    return render(request, 'products/product_form.html', {'form': form, 'product': product})
+    return render(request, 'products/product_form.html', {'form': form})
 
 @login_required
 @admin_required
@@ -153,7 +153,7 @@ def product_update(request, id):
     if form.is_valid():
         form.save()
         return redirect('product_detail', id=product.id)
-    return render(request, 'products/product_form.html', {'form': form})
+    return render(request, 'products/product_form.html', {'form': form, 'product': product})
 
 @login_required
 @admin_required
