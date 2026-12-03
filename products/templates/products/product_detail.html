@@ -1,0 +1,82 @@
+{% extends 'products/base.html' %}
+{% block title %}{{ product.name }} | Product Details{% endblock %}
+{% block content %}
+<div class="space-y-7">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <a href="{% url 'product_list' %}" class="text-sm font-semibold text-brand-600 hover:text-brand-700">← Back to products</a>
+            <p class="mt-4 text-xs font-bold uppercase tracking-[.18em] text-brand-600">Inventory / Product details</p>
+            <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ product.name }}</h1>
+            <p class="mt-2 text-sm text-slate-500">View product information and manage its stock.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{% url 'issue_product' product.id %}" class="rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-600">Issue</a>
+            {% if user.is_staff or user.is_superuser %}
+            <a href="{% url 'return_product' product.id %}" class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700">Return</a>
+            <a href="{% url 'product_update' product.id %}" class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Edit</a>
+            <a href="{% url 'product_delete' product.id %}" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100">Delete</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+            <p class="text-sm font-medium text-slate-500">Available stock</p>
+            <p class="mt-2 text-3xl font-bold text-slate-900">{{ product.quantity }}</p>
+            <p class="mt-1 text-xs text-slate-400">Units currently available</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+            <p class="text-sm font-medium text-slate-500">Selling price</p>
+            <p class="mt-2 text-3xl font-bold text-slate-900">{{ product.unit_price|floatformat:2 }} <span class="text-base font-semibold">BDT</span></p>
+            <p class="mt-1 text-xs text-slate-400">Price per unit</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+            <p class="text-sm font-medium text-slate-500">Cost price</p>
+            <p class="mt-2 text-3xl font-bold text-slate-900">{{ product.cost_price|floatformat:2 }} <span class="text-base font-semibold">BDT</span></p>
+            <p class="mt-1 text-xs text-slate-400">Purchase cost per unit</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft">
+            <p class="text-sm font-medium text-slate-500">Total stock value</p>
+            <p class="mt-2 text-3xl font-bold text-slate-900">{{ product.total_price|floatformat:2 }} <span class="text-base font-semibold">BDT</span></p>
+            <p class="mt-1 text-xs text-slate-400">Selling price × available stock</p>
+        </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-soft">
+        <h2 class="font-bold text-slate-900">Product information</h2>
+        <dl class="mt-5 grid gap-5 sm:grid-cols-2">
+            <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Product name</dt><dd class="mt-1 font-semibold text-slate-800">{{ product.name }}</dd></div>
+            <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Product ID</dt><dd class="mt-1 font-semibold text-slate-800">#{{ product.id }}</dd></div>
+            <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Created date</dt><dd class="mt-1 font-semibold text-slate-800">{{ product.created_date|date:"Y-m-d H:i A" }}</dd></div>
+            <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Stock status</dt><dd class="mt-1 font-semibold {% if product.quantity == 0 %}text-rose-600{% elif product.quantity <= 5 %}text-amber-600{% else %}text-emerald-600{% endif %}">{% if product.quantity == 0 %}Out of stock{% elif product.quantity <= 5 %}Low stock{% else %}In stock{% endif %}</dd></div>
+        </dl>
+    </section>
+
+    <div class="grid gap-6 xl:grid-cols-2">
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+            <div class="border-b border-slate-100 p-5"><h2 class="font-bold text-slate-900">Recent issue history</h2><p class="mt-1 text-xs text-slate-500">Latest 10 stock issue records</p></div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th class="px-5 py-3">Date</th><th class="px-5 py-3 text-right">Quantity</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for issue in recent_issues %}<tr><td class="px-5 py-3 text-slate-600">{{ issue.issued_date|date:"Y-m-d H:i" }}</td><td class="px-5 py-3 text-right font-semibold text-slate-800">{{ issue.issued_quantity }}</td></tr>
+                        {% empty %}<tr><td colspan="2" class="px-5 py-8 text-center text-sm text-slate-400">No issue records yet.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+            <div class="border-b border-slate-100 p-5"><h2 class="font-bold text-slate-900">Recent return history</h2><p class="mt-1 text-xs text-slate-500">Latest 10 stock return records</p></div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th class="px-5 py-3">Date</th><th class="px-5 py-3 text-right">Quantity</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for returned in recent_returns %}<tr><td class="px-5 py-3 text-slate-600">{{ returned.return_date|date:"Y-m-d H:i" }}</td><td class="px-5 py-3 text-right font-semibold text-slate-800">{{ returned.return_quantity }}</td></tr>
+                        {% empty %}<tr><td colspan="2" class="px-5 py-8 text-center text-sm text-slate-400">No return records yet.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
