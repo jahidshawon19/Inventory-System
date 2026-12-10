@@ -704,7 +704,7 @@ def export_profit_loss_excel(request):
     sheet.merge_cells("A1:D1")
     for cell in sheet[2]:
         cell.font = Font(bold=True)
-    expense_header_row = 11
+    expense_header_row = 12
     for cell in sheet[expense_header_row]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="243B64")
