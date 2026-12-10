@@ -562,9 +562,7 @@ def profit_loss_report(request):
     })
 
 
-@login_required
-@admin_required
-def export_profit_loss_csv(request):
+def _get_profit_loss_export_data(request):
     today = now().date()
     start_value = request.GET.get("start_date", today.replace(day=1).isoformat())
     end_value = request.GET.get("end_date", today.isoformat())
@@ -576,32 +574,273 @@ def export_profit_loss_csv(request):
     except (TypeError, ValueError):
         start_date, end_date = today.replace(day=1), today
 
-    issues = Issue.objects.filter(issued_date__date__range=(start_date, end_date)).select_related("product")
-    returns = Return.objects.filter(return_date__date__range=(start_date, end_date)).select_related("product")
-    expenses = Expense.objects.filter(expense_date__range=(start_date, end_date))
-    sales = sum(((item.unit_price_at_issue or item.product.unit_price) * item.issued_quantity for item in issues), Decimal("0.00"))
-    cogs = sum((item.unit_cost_at_issue * item.issued_quantity for item in issues), Decimal("0.00"))
-    returned_sales = sum(((item.unit_price_at_return or item.product.unit_price) * item.return_quantity for item in returns), Decimal("0.00"))
-    returned_cogs = sum((item.unit_cost_at_return * item.return_quantity for item in returns), Decimal("0.00"))
+    issues = Issue.objects.filter(
+        issued_date__date__range=(start_date, end_date)
+    ).select_related("product")
+    returns = Return.objects.filter(
+        return_date__date__range=(start_date, end_date)
+    ).select_related("product")
+    expenses = Expense.objects.filter(
+        expense_date__range=(start_date, end_date)
+    ).order_by("expense_date", "id")
+
+    sales = sum(
+        ((item.unit_price_at_issue or item.product.unit_price) * item.issued_quantity
+         for item in issues),
+        Decimal("0.00"),
+    )
+    cogs = sum(
+        ((item.unit_cost_at_issue or Decimal("0.00")) * item.issued_quantity
+         for item in issues),
+        Decimal("0.00"),
+    )
+    returned_sales = sum(
+        ((item.unit_price_at_return or item.product.unit_price) * item.return_quantity
+         for item in returns),
+        Decimal("0.00"),
+    )
+    returned_cogs = sum(
+        ((item.unit_cost_at_return or Decimal("0.00")) * item.return_quantity
+         for item in returns),
+        Decimal("0.00"),
+    )
     revenue = sales - returned_sales
     net_cogs = cogs - returned_cogs
     gross_profit = revenue - net_cogs
-    total_expenses = sum((item.amount for item in expenses), Decimal("0.00"))
+    total_expenses = sum(
+        (item.amount for item in expenses),
+        Decimal("0.00"),
+    )
     net_profit = gross_profit - total_expenses
 
+    return {
+        "start_date": start_date,
+        "end_date": end_date,
+        "sales": sales,
+        "returned_sales": returned_sales,
+        "revenue": revenue,
+        "net_cogs": net_cogs,
+        "gross_profit": gross_profit,
+        "expenses": expenses,
+        "total_expenses": total_expenses,
+        "net_profit": net_profit,
+    }
+
+
+@login_required
+@admin_required
+def export_profit_loss_csv(request):
+    data = _get_profit_loss_export_data(request)
     response = HttpResponse(content_type="text/csv")
     response["Content-Disposition"] = 'attachment; filename="profit_loss_report.csv"'
     writer = csv.writer(response)
-    writer.writerow(["Profit & Loss Report", start_date.isoformat(), end_date.isoformat()])
-    writer.writerow(["Sales revenue", sales])
-    writer.writerow(["Sales returns", returned_sales])
-    writer.writerow(["Net revenue", revenue])
-    writer.writerow(["Cost of goods sold", net_cogs])
-    writer.writerow(["Gross profit", gross_profit])
-    writer.writerow(["Operating expenses", total_expenses])
-    writer.writerow(["Net profit / (loss)", net_profit])
+    writer.writerow([
+        "Profit & Loss Report",
+        data["start_date"].isoformat(),
+        data["end_date"].isoformat(),
+    ])
+    writer.writerow(["Sales revenue", data["sales"]])
+    writer.writerow(["Sales returns", data["returned_sales"]])
+    writer.writerow(["Net revenue", data["revenue"]])
+    writer.writerow(["Cost of goods sold", data["net_cogs"]])
+    writer.writerow(["Gross profit", data["gross_profit"]])
+    writer.writerow(["Operating expenses", data["total_expenses"]])
+    writer.writerow(["Net profit / (loss)", data["net_profit"]])
     writer.writerow([])
     writer.writerow(["Expense category", "Description", "Date", "Amount"])
-    for expense in expenses:
-        writer.writerow([expense.category, expense.description, expense.expense_date, expense.amount])
+    for expense in data["expenses"]:
+        writer.writerow([
+            expense.get_category_display(),
+            expense.description,
+            expense.expense_date,
+            expense.amount,
+        ])
+    return response
+
+
+@login_required
+@admin_required
+def export_profit_loss_excel(request):
+    from io import BytesIO
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.utils import get_column_letter
+
+    data = _get_profit_loss_export_data(request)
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Profit & Loss"
+    sheet.append(["Profit & Loss Report"])
+    sheet.append([
+        "Reporting period",
+        data["start_date"].isoformat(),
+        "to",
+        data["end_date"].isoformat(),
+    ])
+    sheet.append([])
+    summary_rows = [
+        ("Sales revenue", data["sales"]),
+        ("Sales returns", data["returned_sales"]),
+        ("Net revenue", data["revenue"]),
+        ("Cost of goods sold", data["net_cogs"]),
+        ("Gross profit", data["gross_profit"]),
+        ("Operating expenses", data["total_expenses"]),
+        ("Net profit / (loss)", data["net_profit"]),
+    ]
+    for label, amount in summary_rows:
+        sheet.append([label, float(amount)])
+    sheet.append([])
+    sheet.append(["Expense category", "Description", "Date", "Amount"])
+    for expense in data["expenses"]:
+        sheet.append([
+            expense.get_category_display(),
+            expense.description,
+            expense.expense_date,
+            float(expense.amount),
+        ])
+
+    sheet["A1"].font = Font(bold=True, size=16, color="FFFFFF")
+    sheet["A1"].fill = PatternFill("solid", fgColor="243B64")
+    sheet.merge_cells("A1:D1")
+    for cell in sheet[2]:
+        cell.font = Font(bold=True)
+    expense_header_row = 11
+    for cell in sheet[expense_header_row]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="243B64")
+    for row in sheet.iter_rows(min_row=4, max_row=10, min_col=2, max_col=2):
+        row[0].number_format = '#,##0.00'
+    for row in sheet.iter_rows(min_row=expense_header_row + 1, min_col=4, max_col=4):
+        row[0].number_format = '#,##0.00'
+    widths = [24, 36, 16, 18]
+    for column, width in enumerate(widths, 1):
+        sheet.column_dimensions[get_column_letter(column)].width = width
+    sheet.freeze_panes = "A4"
+
+    output = BytesIO()
+    workbook.save(output)
+    output.seek(0)
+    response = HttpResponse(
+        output.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = 'attachment; filename="profit_loss_report.xlsx"'
+    return response
+
+
+@login_required
+@admin_required
+def export_profit_loss_pdf(request):
+    from io import BytesIO
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.platypus import (
+        SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
+    )
+
+    data = _get_profit_loss_export_data(request)
+    output = BytesIO()
+    document = SimpleDocTemplate(
+        output,
+        pagesize=A4,
+        rightMargin=18 * mm,
+        leftMargin=18 * mm,
+        topMargin=18 * mm,
+        bottomMargin=22 * mm,
+        title="Profit & Loss Report",
+    )
+    styles = getSampleStyleSheet()
+    styles.add(ParagraphStyle(
+        name="ReportSubtitle",
+        parent=styles["Normal"],
+        alignment=TA_CENTER,
+        textColor=colors.HexColor("#64748b"),
+        spaceAfter=12,
+    ))
+    story = [
+        Paragraph("Profit &amp; Loss Report", styles["Title"]),
+        Paragraph(
+            f"Reporting period: {data['start_date'].isoformat()} to {data['end_date'].isoformat()}",
+            styles["ReportSubtitle"],
+        ),
+        Spacer(1, 5 * mm),
+    ]
+
+    summary = [["Description", "Amount (BDT)"]]
+    summary.extend([
+        ["Sales revenue", f"{data['sales']:,.2f}"],
+        ["Sales returns", f"{data['returned_sales']:,.2f}"],
+        ["Net revenue", f"{data['revenue']:,.2f}"],
+        ["Cost of goods sold", f"{data['net_cogs']:,.2f}"],
+        ["Gross profit", f"{data['gross_profit']:,.2f}"],
+        ["Operating expenses", f"{data['total_expenses']:,.2f}"],
+        ["Net profit / (loss)", f"{data['net_profit']:,.2f}"],
+    ])
+    summary_table = Table(summary, colWidths=[110 * mm, 55 * mm], repeatRows=1)
+    summary_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#243b64")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+        ("ALIGN", (1, 1), (1, -1), "RIGHT"),
+        ("BACKGROUND", (0, 3), (-1, 3), colors.HexColor("#f1f5f9")),
+        ("FONTNAME", (0, 3), (-1, 3), "Helvetica-Bold"),
+        ("FONTNAME", (0, 5), (-1, 5), "Helvetica-Bold"),
+        ("FONTNAME", (0, 7), (-1, 7), "Helvetica-Bold"),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+    story.extend([summary_table, Spacer(1, 10 * mm)])
+    story.append(Paragraph("Expense Breakdown", styles["Heading2"]))
+    expense_rows = [["Category", "Description", "Date", "Amount (BDT)"]]
+    for expense in data["expenses"]:
+        expense_rows.append([
+            expense.get_category_display(),
+            Paragraph(str(expense.description or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"), styles["BodyText"]),
+            expense.expense_date.isoformat(),
+            f"{expense.amount:,.2f}",
+        ])
+    if len(expense_rows) == 1:
+        expense_rows.append(["No expenses recorded in this period.", "", "", ""])
+    expense_table = Table(
+        expense_rows,
+        colWidths=[35 * mm, 75 * mm, 25 * mm, 30 * mm],
+        repeatRows=1,
+    )
+    expense_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#243b64")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+        ("ALIGN", (3, 1), (3, -1), "RIGHT"),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    story.append(expense_table)
+
+    def draw_footer(canvas, doc):
+        canvas.saveState()
+        canvas.setStrokeColor(colors.HexColor("#cbd5e1"))
+        canvas.line(18 * mm, 16 * mm, A4[0] - 18 * mm, 16 * mm)
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(colors.HexColor("#64748b"))
+        canvas.drawString(
+            18 * mm,
+            10 * mm,
+            "Software Developed by Quantlogic Software Solution",
+        )
+        canvas.drawRightString(
+            A4[0] - 18 * mm,
+            10 * mm,
+            f"Page {doc.page}",
+        )
+        canvas.restoreState()
+
+    document.build(story, onFirstPage=draw_footer, onLaterPages=draw_footer)
+    response = HttpResponse(output.getvalue(), content_type="application/pdf")
+    response["Content-Disposition"] = 'attachment; filename="profit_loss_report.pdf"'
     return response
