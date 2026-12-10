@@ -7,8 +7,8 @@
         <div class="w-full"><label for="start_date" class="mb-2 block text-sm font-semibold text-slate-700">From</label><input id="start_date" type="date" name="start_date" value="{{ start_date }}" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm"></div>
         <div class="w-full"><label for="end_date" class="mb-2 block text-sm font-semibold text-slate-700">To</label><input id="end_date" type="date" name="end_date" value="{{ end_date }}" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm"></div>
         <div class="flex w-full items-center gap-2 sm:w-auto">
-            <button class="inline-flex w-auto items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-700" type="submit">Apply</button>
-            <a href="{% url 'export_profit_loss_csv' %}?start_date={{ start_date }}&amp;end_date={{ end_date }}" class="inline-flex w-auto items-center justify-center rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">↓ CSV</a>
+            <button class="inline-flex min-h-[29px] w-[143px] items-center justify-center rounded-lg bg-brand-600 px-4 text-xs font-semibold text-white transition hover:bg-brand-700" type="submit">Apply</button>
+            <a href="{% url 'export_profit_loss_csv' %}?start_date={{ start_date }}&amp;end_date={{ end_date }}" class="inline-flex min-h-[29px] w-[143px] items-center justify-center rounded-lg border border-slate-200 px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">↓ CSV</a>
         </div>
     </form>
     <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
