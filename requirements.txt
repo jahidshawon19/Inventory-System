@@ -34,3 +34,6 @@ virtualenvwrapper-win==1.2.7
 websocket-client==1.8.0
 whitenoise==6.12.0
 wsproto==1.2.0
+
+openpyxl==3.1.5
+reportlab==4.4.4
