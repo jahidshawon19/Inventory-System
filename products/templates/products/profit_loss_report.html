@@ -6,8 +6,10 @@
     <form method="get" class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-soft sm:flex-row sm:items-end">
         <div class="w-full"><label for="start_date" class="mb-2 block text-sm font-semibold text-slate-700">From</label><input id="start_date" type="date" name="start_date" value="{{ start_date }}" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm"></div>
         <div class="w-full"><label for="end_date" class="mb-2 block text-sm font-semibold text-slate-700">To</label><input id="end_date" type="date" name="end_date" value="{{ end_date }}" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm"></div>
-        <button class="w-full rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-700 sm:w-auto" type="submit">Apply</button>
-        <a href="{% url 'export_profit_loss_csv' %}?start_date={{ start_date }}&amp;end_date={{ end_date }}" class="w-full rounded-xl border border-slate-200 px-5 py-3 text-center text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto">↓ CSV</a>
+        <div class="flex w-full items-center gap-2 sm:w-auto">
+            <button class="inline-flex w-auto items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-700" type="submit">Apply</button>
+            <a href="{% url 'export_profit_loss_csv' %}?start_date={{ start_date }}&amp;end_date={{ end_date }}" class="inline-flex w-auto items-center justify-center rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">↓ CSV</a>
+        </div>
     </form>
     <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div class="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white shadow-soft"><p class="text-sm text-blue-100">Net revenue</p><p class="mt-2 text-2xl font-extrabold">{{ revenue|floatformat:2 }} BDT</p></div>
