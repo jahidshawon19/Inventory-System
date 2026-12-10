@@ -23,6 +23,8 @@ urlpatterns = [
     path('reports/profit-loss/', views.profit_loss_report, name='profit_loss_report'),
     path('expenses/', views.expense_list_create, name='expense_list'),
     path('export/profit-loss-csv/', views.export_profit_loss_csv, name='export_profit_loss_csv'),
+    path('export/profit-loss-excel/', views.export_profit_loss_excel, name='export_profit_loss_excel'),
+    path('export/profit-loss-pdf/', views.export_profit_loss_pdf, name='export_profit_loss_pdf'),
 
     #authentication
     path('users/create/', views.create_inventory_user, name='create_inventory_user'),
